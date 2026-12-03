@@ -27,7 +27,7 @@ details[open] summary::after{transform:rotate(-90deg)}summary .n{background:var(
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cmp .k .v{font-size:18px}
 .vide2{color:var(--d);padding:8px 2px}
 </style></head><body>
-<header><h1>🍽️ MANGE <span>OU</span> PASSE</h1><div class="maj" id="maj">Chargement…</div></header>
+<header><h1>🍽️ MANGE <span>OU</span> PASSE</h1><div class="maj" id="maj">Chargement…</div><button id="bPiloter" onclick="piloter()" style="display:none;width:100%;margin-top:12px;padding:14px;border:0;border-radius:14px;background:#1f8c2e;color:#fff;font-size:17px;font-weight:700">🎮 Piloter le PC</button><div class="maj" id="pilInfo" style="text-align:center;margin-top:4px"></div></header>
 <div id="app"></div>
 <script>
 
@@ -75,11 +75,18 @@ const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function dechiffrer(o,code){const k0=await crypto.subtle.importKey("raw",new TextEncoder().encode(code),"PBKDF2",false,["deriveKey"]);
  const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(o.s),iterations:o.it,hash:"SHA-256"},k0,{name:"AES-GCM",length:256},false,["decrypt"]);
  const p=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(o.i)},k,b64(o.c));return JSON.parse(new TextDecoder().decode(p))}
-function demanderCode(msg){document.getElementById("app").innerHTML=`<div class="in" style="padding:20px 4px"><div class="vide2">${msg||"Entre ton code d'accès :"}</div><input id="cd" type="password" autocomplete="current-password" style="width:100%;padding:12px;border-radius:10px;border:0;background:var(--c2);color:var(--t);font-size:16px;margin:10px 0"><button onclick="CODE=document.getElementById('cd').value;try{localStorage.setItem('mop_code',CODE)}catch(x){};charger()" style="width:100%;padding:12px;border:0;border-radius:10px;background:var(--bl);color:#fff;font-size:16px">Ouvrir</button></div>`}
+function demanderCode(msg){document.getElementById("app").innerHTML=`<div class="in" style="padding:20px 4px"><div class="vide2">${msg||"Entre ton code d'accès :"}</div><input id="cd" type="password" autocomplete="current-password" style="width:100%;padding:12px;border-radius:10px;border:0;background:var(--c2);color:var(--t);font-size:16px;margin:10px 0"><button onclick="CODE=document.getElementById('cd').value;try{localStorage.setItem('mop_code',CODE)}catch(x){};charger();majPilotage()" style="width:100%;padding:12px;border:0;border-radius:10px;background:var(--bl);color:#fff;font-size:16px">Ouvrir</button></div>`}
 async function charger(){
  if(!CODE){document.getElementById("maj").textContent="";demanderCode();return}
  try{const r=await fetch("data.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const o=await r.json();
   try{D=await dechiffrer(o,CODE)}catch(x){try{localStorage.removeItem("mop_code")}catch(y){};CODE="";demanderCode("Code incorrect. Réessaie :");return}
   rendre()}catch(x){if(!D)document.getElementById("maj").textContent="Pas de connexion ou site pas encore publié.";else document.getElementById("maj").insertAdjacentHTML("beforeend"," · hors ligne")}}
-charger();setInterval(()=>{if(CODE)charger()},120000);document.addEventListener("visibilitychange",()=>{if(!document.hidden&&CODE)charger()});
+async function lienPilotage(){try{const r=await fetch("pilotage.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return null;return await dechiffrer(await r.json(),CODE)}catch(x){return null}}
+async function majPilotage(){const b=document.getElementById("bPiloter");if(!b||!CODE)return;const p=await lienPilotage();b.style.display=p?"block":"none";
+ if(p)document.getElementById("pilInfo").textContent="Adresse du PC mise à jour le "+new Date(p.maj).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}
+async function piloter(){const b=document.getElementById("bPiloter");b.textContent="Connexion au PC…";const p=await lienPilotage();
+ if(!p){b.textContent="🎮 Piloter le PC";alert("Je ne trouve pas l'adresse du PC.");return}
+ try{const t=await Promise.race([fetch(p.url+"/gardien/icone.png",{mode:"no-cors",cache:"no-store"}),new Promise((_,k)=>setTimeout(k,8000))])}catch(x){b.textContent="🎮 Piloter le PC";alert("Le PC ne répond pas : il est peut-être éteint ou en veille (ou le pilotage redémarre, réessaie dans 1 minute).");return}
+ const f=document.createElement("form");f.method="POST";f.action=p.url+"/gardien/connexion";const i=document.createElement("input");i.type="hidden";i.name="code";i.value=CODE;f.appendChild(i);document.body.appendChild(f);f.submit()}
+charger();majPilotage();setInterval(()=>{if(CODE)charger()},120000);document.addEventListener("visibilitychange",()=>{if(!document.hidden&&CODE)charger()});
 </script></body></html>
